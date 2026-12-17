@@ -3,6 +3,7 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "Model.js" as Model
 
@@ -16,8 +17,8 @@ Panel {
   property var hostWidget: null
   readonly property var barIdentity: hostWidget || root
 
-  readonly property color foreground: bar ? bar.foreground : Color.foreground
-  readonly property color urgent: bar ? bar.urgent : Color.urgent
+  readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
+  readonly property color urgent: bar ? bar.urgent : Commons.Color.urgent
   readonly property color dim: Qt.darker(foreground, 1.45)
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
   readonly property string fetchScript: Model.fileUrlToPath(Qt.resolvedUrl("fetch-status"))
@@ -352,7 +353,7 @@ Panel {
               implicitHeight: row.implicitHeight + Style.space(14)
               radius: Style.cornerRadius
               color: rowMouse.containsMouse
-                ? Style.hoverFillFor(root.foreground, Color.accent)
+                ? Style.hoverFillFor(root.foreground, Commons.Color.accent)
                 : "transparent"
 
               Row {

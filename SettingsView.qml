@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "Model.js" as Model
 
@@ -10,7 +11,7 @@ Column {
   property var enabledMap: ({})
   property int refreshIntervalSec: Model.DEFAULT_REFRESH_SEC
   property string companyFilter: ""
-  property color foreground: Color.foreground
+  property color foreground: Commons.Color.foreground
   property string fontFamily: Style.font.family
   readonly property var filteredCatalog: Model.filterCatalog(catalog, companyFilter)
 
