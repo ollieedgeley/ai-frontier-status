@@ -2,13 +2,15 @@
   "schemaVersion": 1,
   "id": "io.github.ollieedgeley.ai-frontier-status",
   "name": "Frontier Status",
-  "version": "1.0.4",
+  "version": "1.1.0",
   "author": "Ollie Edgeley",
   "license": "MIT",
   "description": "Polls official status pages for frontier AI companies and lists their current health in an Omarchy panel.",
   "preview": "preview.png",
-  "kinds": ["bar-widget"],
+  "kinds": ["service", "bar-widget"],
+  "keepLoaded": true,
   "entryPoints": {
+    "service": "Service.qml",
     "barWidget": "BarWidget.qml"
   },
   "barWidget": {
