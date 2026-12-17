@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
+import { readdirSync, readFileSync } from "node:fs"
 import test from "node:test"
 import vm from "node:vm"
 import { execFileSync } from "node:child_process"
@@ -11,8 +11,13 @@ vm.runInContext(source, model)
 
 const catalog = JSON.parse(readFileSync(new URL("../companies.json", import.meta.url), "utf8"))
 const manifest = JSON.parse(readFileSync(new URL("../manifest.json", import.meta.url), "utf8"))
-const barWidget = readFileSync(new URL("../BarWidget.qml", import.meta.url), "utf8")
-const panel = readFileSync(new URL("../Panel.qml", import.meta.url), "utf8")
+const root = new URL("..", import.meta.url)
+const qml = Object.fromEntries(readdirSync(root, {recursive: true})
+  .filter(file => file.endsWith(".qml"))
+  .map(file => [file, readFileSync(new URL(file, root), "utf8")]))
+const barWidget = qml["BarWidget.qml"]
+const panel = qml["Panel.qml"]
+const service = qml["Service.qml"]
 
 test("shared policies agree across Python, QML and the manifest", () => {
   const limits = JSON.parse(execFileSync("python3", ["-c",
@@ -67,13 +72,47 @@ test("TypeSafe is opt-in and can be selected without changing existing selection
   assert.equal(loaded.find(row => row.id === "typesafe").name, "TypeSafe")
 })
 
-test("manifest points at the bar entry and settings keys", () => {
+test("manifest points at the service, bar entry and settings keys", () => {
   assert.equal(manifest.id, "io.github.ollieedgeley.ai-frontier-status")
-  assert.deepEqual(manifest.kinds, ["bar-widget"])
+  assert.ok(manifest.kinds.includes("service"))
+  assert.ok(manifest.kinds.includes("bar-widget"))
+  assert.equal(manifest.keepLoaded, true)
+  assert.equal(manifest.entryPoints.service, "Service.qml")
   assert.equal(manifest.entryPoints.barWidget, "BarWidget.qml")
   assert.equal(manifest.preview, "preview.png")
   assert.equal(manifest.barWidget.defaults.refreshIntervalSec, 60)
   assert.equal(manifest.barWidget.defaults.enabledIds, "")
+})
+
+test("English translations cover QML keys and plural forms", () => {
+  const english = JSON.parse(readFileSync(new URL("i18n/en.json", root), "utf8"))
+  for (const file of ["BarWidget.qml", "Panel.qml", "SettingsView.qml"]) {
+    const calls = qml[file].matchAll(/\bstrings\.(tn?)\s*\(\s*(["'])(.*?)\2/g)
+    for (const [, method, , key] of calls) {
+      assert.ok(Object.hasOwn(english, key), `${file}: missing translation ${key}`)
+      if (method !== "tn") continue
+      for (const form of ["one", "other"]) {
+        const value = english[key]?.[form]
+        assert.ok(typeof value === "string" && value.trim(), `${file}: missing ${key}.${form}`)
+      }
+    }
+  }
+})
+
+test("QML uses Omarchy shell IPC, qualified colors and only its own service", () => {
+  for (const [file, source] of Object.entries(qml)) {
+    assert.doesNotMatch(source, /(?<!\bCommons\.)\bColor\s*\./, file)
+    assert.doesNotMatch(source, /\bserviceFor\s*\(\s*["'`]omarchy\./, file)
+    assert.doesNotMatch(source, /\bpluginRegistry\b/, file)
+  }
+  assert.match(panel, /\bShellIpc\s*\{/)
+  assert.doesNotMatch(panel, /\bIpcHandler\s*\{/)
+})
+
+test("neutralizeMarkup prevents remote text from creating rich text tags", () => {
+  const safe = model.neutralizeMarkup('<b>Outage</b><img src="https://example.invalid/x">')
+  assert.doesNotMatch(safe, /</)
+  assert.match(safe, /Outage/)
 })
 
 test("bar widget forwards panel lifecycle and uses the requested icon", () => {
@@ -88,10 +127,10 @@ test("panel persists one poll interval and company toggles", () => {
   assert.match(panel, /SettingsView/)
   assert.match(panel, /function\s+setCompanyEnabled/)
   assert.match(panel, /function\s+setRefreshInterval/)
-  assert.match(panel, /enabledMapFromSettings/)
-  assert.match(panel, /enabledFetchIds/)
-  assert.match(panel, /anyUnavailable/)
-  assert.match(panel, /python3/)
+  assert.match(service, /enabledMapFromSettings/)
+  assert.match(service, /enabledFetchIds/)
+  assert.match(service, /anyUnavailable/)
+  assert.match(service, /python3/)
   assert.doesNotMatch(panel, /^\s*(readonly\s+)?property\s+\w+\s+enabledIds\b/m)
 })
 

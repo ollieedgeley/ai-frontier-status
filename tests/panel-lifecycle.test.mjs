@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 import test from "node:test"
 import vm from "node:vm"
 
-const panel = readFileSync(new URL("../Panel.qml", import.meta.url), "utf8")
+const service = readFileSync(new URL("../Service.qml", import.meta.url), "utf8")
 const modelSource = readFileSync(new URL("../Model.js", import.meta.url), "utf8")
 
 test("completion consumes its result before the next refresh can reset it", () => {
@@ -24,14 +24,17 @@ test("completion consumes its result before the next refresh can reset it", () =
     }
   })
   state.root = state
-  // Exercise the actual panel functions without loading or changing the desktop shell.
+  // Exercise the actual service functions without loading or changing the desktop shell.
   for (const name of ["refresh", "finishRefresh"]) {
-    const fn = panel.match(new RegExp(`  function ${name}\\([^)]*\\) \\{[\\s\\S]*?\\n  \\}`))
-    assert.ok(fn, `missing panel function ${name}`)
+    const fn = service.match(new RegExp(`  function ${name}\\([^)]*\\) \\{[\\s\\S]*?\\n  \\}`))
+    assert.ok(fn, `missing service function ${name}`)
     vm.runInContext(fn[0], state)
   }
-  const handler = panel.slice(panel.indexOf("id: fetchProcess"))
-    .match(/onCompleted: function\(exitCode\) \{([\s\S]*?)\n    \}/)
+  const process = service.match(/\bid:\s*fetchProcess\b([\s\S]*?)\n  \}/)
+  assert.ok(process, "missing fetchProcess")
+  const handler = process[1]
+    .match(/onCompleted: function\(exitCode\) \{([^{}]*)\}/)
+  assert.ok(handler, "missing fetchProcess completion handler")
   vm.runInContext(`function complete(exitCode) {${handler[1]}\n}`, state)
   state.complete(0)
   assert.equal(state.reportCompanies[0]?.label, "First result")
