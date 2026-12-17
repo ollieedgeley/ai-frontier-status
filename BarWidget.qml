@@ -1,10 +1,13 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 BarWidget {
   id: root
   moduleName: "io.github.ollieedgeley.ai-frontier-status"
+
+  property var serviceOverride: null
 
   readonly property var panelItem: panelLoader.item
   readonly property bool opened: panelItem ? panelItem.opened === true : false
@@ -18,6 +21,7 @@ BarWidget {
     if (!target) return
     if ("bar" in target) target.bar = root.bar
     if ("settings" in target) target.settings = root.settings
+    if ("serviceOverride" in target) target.serviceOverride = root.serviceOverride
     if ("anchorItem" in target) target.anchorItem = button
     if ("hostWidget" in target) target.hostWidget = root
   }
@@ -47,6 +51,12 @@ BarWidget {
 
   onBarChanged: injectPanel()
   onSettingsChanged: injectPanel()
+  onServiceOverrideChanged: injectPanel()
+
+  Commons.Translations {
+    id: strings
+    directory: Qt.resolvedUrl("i18n")
+  }
 
   Loader {
     id: panelLoader
@@ -65,7 +75,7 @@ BarWidget {
     bar: root.bar
     text: "󰠠"
     active: root.alarming
-    tooltipText: panelItem ? panelItem.tooltipText : "Frontier AI status"
+    tooltipText: panelItem ? panelItem.tooltipText : strings.t("bar.tooltip.default")
     onPressed: root.toggle()
   }
 }

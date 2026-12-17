@@ -1,0 +1,57 @@
+{
+  "bar.tooltip.default": "Frontier AI status",
+  "status.connecting": "Connecting…",
+  "status.waiting": "Waiting for status",
+  "status.checking": "Checking status pages",
+  "status.noneEnabled": "No companies enabled",
+  "status.allOperational": "All selected companies operational",
+  "status.fetchFailed": "Status fetch failed",
+  "tooltip.degradedSingle": "%1 is degraded",
+  "tooltip.degradedPair": "%1 and %2 are degraded",
+  "tooltip.degradedMany": {
+    "one": "%1 company is degraded",
+    "other": "%1 companies are degraded"
+  },
+  "tooltip.unavailableSingle": "%1 status unavailable",
+  "tooltip.unavailableMany": {
+    "one": "%1 status check unavailable",
+    "other": "%1 status checks unavailable"
+  },
+  "tooltip.mixedSingle": {
+    "one": "%1 degraded; %2 check unavailable",
+    "other": "%1 degraded; %2 checks unavailable"
+  },
+  "tooltip.mixedMany": {
+    "one": "%1 companies degraded; %2 check unavailable",
+    "other": "%1 companies degraded; %2 checks unavailable"
+  },
+  "hero.title": "Frontier status",
+  "hero.settingsTitle": "Settings",
+  "hero.settingsMeta": "Companies and poll interval",
+  "hero.degradedSingle": "%1 is reporting a problem",
+  "hero.degradedSingleMixed": {
+    "one": "%1 is reporting a problem; %2 check unavailable",
+    "other": "%1 is reporting a problem; %2 checks unavailable"
+  },
+  "hero.degradedMany": {
+    "one": "%1 company is reporting problems",
+    "other": "%1 companies are reporting problems"
+  },
+  "hero.degradedManyMixed": {
+    "one": "%1 companies are reporting problems; %2 check unavailable",
+    "other": "%1 companies are reporting problems; %2 checks unavailable"
+  },
+  "hero.unavailableSingle": "%1 status check unavailable",
+  "hero.unavailableMany": {
+    "one": "%1 status check unavailable",
+    "other": "%1 status checks unavailable"
+  },
+  "action.refresh": "Refresh status",
+  "action.settings": "Settings",
+  "action.back": "Back to status",
+  "panel.empty": "No companies enabled. Open settings to choose which status pages to watch.",
+  "settings.pollInterval": "Poll interval (seconds)",
+  "settings.companies": "Companies",
+  "settings.filterPlaceholder": "Filter companies",
+  "settings.noMatches": "No companies match that filter."
+}
