@@ -34,6 +34,7 @@ QML = '''import QtQuick
 import Quickshell
 ShellRoot {
   property int ticks: 0
+  property int successTick: 0
   property bool observed: false
   property string mode: "MODE"
   Loader {
@@ -48,14 +49,17 @@ ShellRoot {
     onTriggered: {
       ticks++
       var p = widget.item ? widget.item.panelItem : null
-      if (!p) { if (ticks > 20) fail("panel did not load"); return }
-      if (mode === "later" && ticks === 14) p.refresh()
+      if (!p || !p.svc) { if (ticks > 20) fail("panel or service did not load"); return }
       if (p.loading || p.reportCompanies.length !== 2) return
       if (mode === "later") {
-        if (!p.unavailable) {
-          observed = true
+        if (!p.unavailable && !observed) {
           if (p.startupConnecting) fail("successful initial check did not end startup window")
-        } else if (observed) {
+          if (!successTick) successTick = ticks
+          if (ticks - successTick >= 14) {
+            observed = true
+            p.refresh()
+          }
+        } else if (observed && p.unavailable) {
           if (!p.alarming || p.startupConnecting) fail("post-startup error was hidden")
           else pass()
         }

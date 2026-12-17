@@ -1,8 +1,7 @@
 import QtQuick
 import QtQuick.Controls
-import Quickshell
-import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "Model.js" as Model
 
@@ -14,36 +13,114 @@ Panel {
 
   property var anchorItem: null
   property var hostWidget: null
+  property var serviceOverride: null
   readonly property var barIdentity: hostWidget || root
 
-  readonly property color foreground: bar ? bar.foreground : Color.foreground
-  readonly property color urgent: bar ? bar.urgent : Color.urgent
+  readonly property var externalService: serviceOverride
+    || (bar && bar.shell && typeof bar.shell.serviceFor === "function"
+      ? bar.shell.serviceFor(root.moduleName)
+      : null)
+  readonly property var svc: externalService || fallbackServiceLoader.item
+
+  readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
+  readonly property color urgent: bar ? bar.urgent : Commons.Color.urgent
   readonly property color dim: Qt.darker(foreground, 1.45)
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
-  readonly property string fetchScript: Model.fileUrlToPath(Qt.resolvedUrl("fetch-status"))
-  readonly property string catalogPath: Model.fileUrlToPath(Qt.resolvedUrl("companies.json"))
 
-  property var catalog: []
-  property var reportCompanies: []
-  property string loadError: ""
-  property bool loading: false
-  property bool refreshQueued: false
   property bool settingsOpen: false
-  property bool startupAttempted: false
-  property bool startupGraceActive: false
-  readonly property bool startupConnecting: startupGraceActive && enabledFetchIds.length > 0
 
-  readonly property int refreshIntervalSec: Model.clampRefreshInterval(
-    setting("refreshIntervalSec", Model.DEFAULT_REFRESH_SEC), Model.DEFAULT_REFRESH_SEC)
-  readonly property var enabledMap: Model.enabledMapFromSettings(root.settings, catalog)
-  readonly property var visibleCompanies: Model.visibleCompanies(catalog, reportCompanies, enabledMap)
-  readonly property bool unavailable: Model.anyUnavailable(visibleCompanies)
-  // Retain confirmed outages during refresh; only initial unavailable checks get grace.
-  readonly property bool alarming: Model.anyDegraded(visibleCompanies)
-    || (!startupConnecting && (unavailable || loadError !== ""))
-  readonly property string tooltipText: startupConnecting && !Model.anyDegraded(visibleCompanies)
-    ? "Connecting…" : Model.tooltipText(visibleCompanies)
-  readonly property var enabledFetchIds: Model.enabledFetchIds(catalog, enabledMap)
+  readonly property var catalog: svc ? svc.catalog : []
+  readonly property var reportCompanies: svc ? svc.reportCompanies : []
+  readonly property string loadError: svc ? svc.loadError : ""
+  readonly property bool loading: svc ? svc.loading === true : false
+  readonly property bool startupConnecting: svc ? svc.startupConnecting === true : false
+  readonly property int refreshIntervalSec: svc
+    ? svc.refreshIntervalSec
+    : Model.clampRefreshInterval(setting("refreshIntervalSec", Model.DEFAULT_REFRESH_SEC), Model.DEFAULT_REFRESH_SEC)
+  readonly property var enabledMap: svc ? svc.enabledMap : Model.enabledMapFromSettings(root.settings, catalog)
+  readonly property var visibleCompanies: svc ? svc.visibleCompanies : Model.visibleCompanies(catalog, reportCompanies, enabledMap)
+  readonly property bool unavailable: svc ? svc.unavailable === true : Model.anyUnavailable(visibleCompanies)
+  readonly property bool alarming: svc ? svc.alarming === true : false
+  readonly property var enabledFetchIds: svc ? svc.enabledFetchIds : Model.enabledFetchIds(catalog, enabledMap)
+
+  readonly property alias translations: strings
+  readonly property string tooltipText: formatTooltipText(visibleCompanies, startupConnecting)
+  readonly property string heroMetaText: formatHeroMetaText(visibleCompanies, loading, loadError, startupConnecting)
+
+  function formatTooltipText(companies, connecting) {
+    var summary = Model.statusSummary(companies)
+    var degraded = summary.degradedNames
+    var unavailableList = summary.unavailableNames
+    if (connecting && degraded.length === 0) return strings.t("status.connecting")
+    if (degraded.length > 0 && unavailableList.length > 0) {
+      if (degraded.length === 1) {
+        return strings.tn("tooltip.mixedSingle", unavailableList.length)
+          .arg(Model.neutralizeMarkup(degraded[0]))
+          .arg(Commons.I18n.formatNumber(unavailableList.length))
+      }
+      return strings.tn("tooltip.mixedMany", unavailableList.length)
+        .arg(Commons.I18n.formatNumber(degraded.length))
+        .arg(Commons.I18n.formatNumber(unavailableList.length))
+    }
+    if (degraded.length === 1) {
+      return strings.t("tooltip.degradedSingle").arg(Model.neutralizeMarkup(degraded[0]))
+    }
+    if (degraded.length === 2) {
+      return strings.t("tooltip.degradedPair")
+        .arg(Model.neutralizeMarkup(degraded[0]))
+        .arg(Model.neutralizeMarkup(degraded[1]))
+    }
+    if (degraded.length > 2) {
+      return strings.tn("tooltip.degradedMany", degraded.length)
+        .arg(Commons.I18n.formatNumber(degraded.length))
+    }
+    if (unavailableList.length === 1) {
+      return strings.t("tooltip.unavailableSingle").arg(Model.neutralizeMarkup(unavailableList[0]))
+    }
+    if (unavailableList.length > 1) {
+      return strings.tn("tooltip.unavailableMany", unavailableList.length)
+        .arg(Commons.I18n.formatNumber(unavailableList.length))
+    }
+    return strings.t("bar.tooltip.default")
+  }
+
+  function formatHeroMetaText(companies, isLoading, errorText, connecting) {
+    var summary = Model.statusSummary(companies)
+    var degraded = summary.degradedNames
+    var unavailableList = summary.unavailableNames
+    if (connecting && degraded.length === 0) return strings.t("status.connecting")
+    if (errorText) {
+      if (errorText === "Status fetch failed") return strings.t("status.fetchFailed")
+      return Model.neutralizeMarkup(errorText, Model.MAX_ERROR_CHARS)
+    }
+    if (isLoading) return strings.t("status.checking")
+    if (degraded.length === 1) {
+      if (unavailableList.length > 0) {
+        return strings.tn("hero.degradedSingleMixed", unavailableList.length)
+          .arg(Model.neutralizeMarkup(degraded[0]))
+          .arg(Commons.I18n.formatNumber(unavailableList.length))
+      }
+      return strings.t("hero.degradedSingle").arg(Model.neutralizeMarkup(degraded[0]))
+    }
+    if (degraded.length > 1) {
+      if (unavailableList.length > 0) {
+        return strings.tn("hero.degradedManyMixed", unavailableList.length)
+          .arg(Commons.I18n.formatNumber(degraded.length))
+          .arg(Commons.I18n.formatNumber(unavailableList.length))
+      }
+      return strings.tn("hero.degradedMany", degraded.length)
+        .arg(Commons.I18n.formatNumber(degraded.length))
+    }
+    if (unavailableList.length === 1) {
+      return strings.t("hero.unavailableSingle").arg(Model.neutralizeMarkup(unavailableList[0]))
+    }
+    if (unavailableList.length > 1) {
+      return strings.tn("hero.unavailableMany", unavailableList.length)
+        .arg(Commons.I18n.formatNumber(unavailableList.length))
+    }
+    if (summary.total === 0) return strings.t("status.noneEnabled")
+    return strings.t("status.allOperational")
+  }
 
   function open() {
     root.controller.show()
@@ -105,48 +182,7 @@ Panel {
   }
 
   function refresh() {
-    if (loading || fetchProcess.pending || fetchProcess.running) {
-      refreshQueued = true
-      return
-    }
-    if (enabledFetchIds.length === 0) {
-      reportCompanies = []
-      loadError = ""
-      loading = false
-      return
-    }
-    startupRetry.stop()
-    if (!startupAttempted) {
-      startupAttempted = true
-      startupGraceActive = true
-      startupDeadline.start()
-    }
-    refreshQueued = false
-    loading = true
-    fetchProcess.command = ["python3", fetchScript, "fetch", "--enabled", enabledFetchIds.join(",")]
-    fetchProcess.launch()
-  }
-
-  function finishRefresh(exitCode) {
-    var parsed = Model.parseReport(fetchProcess.output, catalog)
-    if (exitCode !== 0 || !parsed.ok) {
-      reportCompanies = []
-      loadError = fetchProcess.failure || fetchProcess.errorOutput || parsed.error || "Status fetch failed"
-    } else {
-      reportCompanies = parsed.companies
-      loadError = ""
-    }
-    loading = false
-    if (startupGraceActive) {
-      if (loadError === "" && !unavailable && reportCompanies.length >= enabledFetchIds.length) {
-        startupGraceActive = false
-        startupDeadline.stop()
-        startupRetry.stop()
-      } else {
-        startupRetry.restart()
-      }
-    }
-    if (refreshQueued) Qt.callLater(refresh)
+    if (svc && typeof svc.refresh === "function") svc.refresh()
   }
 
   function openStatusPage(url) {
@@ -166,54 +202,21 @@ Panel {
     else settingsOpen = false
   }
 
-  FileView {
-    path: root.catalogPath
-    watchChanges: true
-    printErrors: false
-    onFileChanged: reload()
-    onLoaded: root.catalog = Model.catalogFromJson(text())
-    onLoadFailed: catalogProcess.launch()
+  onSettingsChanged: if (svc && typeof svc.syncSettings === "function") svc.syncSettings(root.settings)
+  onSvcChanged: if (svc && typeof svc.syncSettings === "function") svc.syncSettings(root.settings)
+
+  Commons.Translations {
+    id: strings
+    directory: Qt.resolvedUrl("i18n")
   }
 
-  BoundedProcess {
-    id: catalogProcess
-    timeoutMs: Model.CATALOG_WATCHDOG_MS
-    command: ["python3", root.fetchScript, "catalog"]
-    onCompleted: function(code) {
-      if (code !== 0) return
-      var loaded = Model.catalogFromJson(output)
-      if (loaded.length) root.catalog = loaded
-    }
+  Loader {
+    id: fallbackServiceLoader
+    active: !root.externalService
+    source: Qt.resolvedUrl("Service.qml")
   }
 
-  Component.onCompleted: catalogProcess.launch()
-
-  onCatalogChanged: if (catalog.length && enabledFetchIds.length) refresh()
-
-  Timer {
-    interval: root.refreshIntervalSec * 1000
-    running: root.enabledFetchIds.length > 0
-    repeat: true
-    triggeredOnStart: true
-    onTriggered: root.refresh()
-  }
-
-  Timer {
-    id: startupDeadline
-    interval: Model.STARTUP_GRACE_MS
-    onTriggered: {
-      root.startupGraceActive = false
-      startupRetry.stop()
-    }
-  }
-
-  Timer {
-    id: startupRetry
-    interval: Model.STARTUP_RETRY_MS
-    onTriggered: if (root.startupGraceActive && root.enabledFetchIds.length) root.refresh()
-  }
-
-  IpcHandler {
+  ShellIpc {
     target: root.ipcTarget
 
     function open(): void { root.open() }
@@ -222,14 +225,6 @@ Panel {
     function hide(): void { root.close() }
     function toggle(): void { root.toggle() }
     function refresh(): void { root.refresh() }
-  }
-
-  BoundedProcess {
-    id: fetchProcess
-    onCompleted: function(exitCode) {
-      // Consume this invocation before another refresh can replace its output.
-      root.finishRefresh(exitCode)
-    }
   }
 
   KeyboardPanel {
@@ -277,11 +272,8 @@ Panel {
 
           PanelHero {
             width: parent.width
-            title: root.settingsOpen ? "Settings" : "Frontier status"
-            meta: root.settingsOpen
-              ? "Companies and poll interval"
-              : (root.startupConnecting && !Model.anyDegraded(root.visibleCompanies)
-                ? "Connecting…" : Model.heroMeta(root.visibleCompanies, root.loading, root.loadError))
+            title: root.settingsOpen ? strings.t("hero.settingsTitle") : strings.t("hero.title")
+            meta: root.settingsOpen ? strings.t("hero.settingsMeta") : root.heroMetaText
             foreground: root.foreground
             fontFamily: root.fontFamily
 
@@ -301,16 +293,16 @@ Panel {
                 PanelActionButton {
                   visible: !root.settingsOpen
                   iconText: "󰑐"
-                  tooltipText: "Refresh status"
+                  tooltipText: strings.t("action.refresh")
                   foreground: root.foreground
                   fontFamily: root.fontFamily
-                  enabled: !fetchProcess.running
+                  enabled: !root.loading
                   onClicked: root.refresh()
                 }
 
                 PanelActionButton {
-                  iconText: root.settingsOpen ? "󰁍" : "󰒓"
-                  tooltipText: root.settingsOpen ? "Back to status" : "Settings"
+                  iconText: root.settingsOpen ? (Commons.I18n.rightToLeft ? "󰁔" : "󰁍") : "󰒓"
+                  tooltipText: root.settingsOpen ? strings.t("action.back") : strings.t("action.settings")
                   foreground: root.foreground
                   fontFamily: root.fontFamily
                   onClicked: root.settingsOpen ? root.closeSettings() : root.openSettings()
@@ -328,6 +320,7 @@ Panel {
             refreshIntervalSec: root.refreshIntervalSec
             foreground: root.foreground
             fontFamily: root.fontFamily
+            strings: root.translations
             onCompanyToggled: function(id, enabled) { root.setCompanyEnabled(id, enabled) }
             onIntervalModified: function(seconds) { root.setRefreshInterval(seconds) }
             onCloseRequested: root.closeSettings()
@@ -336,7 +329,8 @@ Panel {
           Text {
             visible: !root.settingsOpen && root.visibleCompanies.length === 0
             width: parent.width
-            text: "No companies enabled. Open settings to choose which status pages to watch."
+            textFormat: Text.PlainText
+            text: strings.t("panel.empty")
             color: root.dim
             font.family: root.fontFamily
             font.pixelSize: Style.font.bodySmall
@@ -352,7 +346,7 @@ Panel {
               implicitHeight: row.implicitHeight + Style.space(14)
               radius: Style.cornerRadius
               color: rowMouse.containsMouse
-                ? Style.hoverFillFor(root.foreground, Color.accent)
+                ? Style.hoverFillFor(root.foreground, Commons.Color.accent)
                 : "transparent"
 
               Row {
@@ -391,10 +385,10 @@ Panel {
                     width: parent.width
                     textFormat: Text.PlainText
                     text: modelData.error
-                      ? (root.startupConnecting && !modelData.degraded ? "Connecting…" : modelData.error)
+                      ? (root.startupConnecting && !modelData.degraded ? strings.t("status.connecting") : modelData.error)
                       : (modelData.incidents && modelData.incidents.length
                         ? modelData.incidents[0].name
-                        : modelData.label)
+                        : (modelData.label === "Waiting for status" ? strings.t("status.waiting") : modelData.label))
                     color: modelData.degraded ? root.urgent : root.dim
                     font.family: root.fontFamily
                     font.pixelSize: Style.font.caption

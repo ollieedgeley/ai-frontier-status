@@ -335,6 +335,27 @@ with ThreadPoolExecutor() as pool:
             ["Degraded video generation and batch jobs APIs"],
         )
 
+    def test_rss_scheduled_and_in_progress_maintenance(self):
+        scheduled_xml = """<?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0"><channel><title>OpenRouter - Incident History</title>
+        <item><title>Scheduled site maintenance</title><category>maintenance</category>
+        <description>&lt;p&gt;&lt;strong&gt;Scheduled&lt;/strong&gt; - Upcoming window.&lt;/p&gt;</description>
+        </item></channel></rss>"""
+        scheduled = FS.parse_rss(scheduled_xml, row("openrouter"))
+        self.assertFalse(scheduled["degraded"])
+        self.assertEqual(scheduled["indicator"], "none")
+        self.assertEqual(scheduled["incidents"], [])
+
+        active_xml = """<?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0"><channel><title>OpenRouter - Incident History</title>
+        <item><title>Scheduled site maintenance</title><category>maintenance</category>
+        <description>&lt;p&gt;&lt;strong&gt;In progress&lt;/strong&gt; - Maintenance running.&lt;/p&gt;
+        &lt;p&gt;&lt;strong&gt;Scheduled&lt;/strong&gt; - Upcoming window.&lt;/p&gt;</description>
+        </item></channel></rss>"""
+        active = FS.parse_rss(active_xml, row("openrouter"))
+        self.assertTrue(active["degraded"])
+        self.assertEqual(active["incidents"][0]["name"], "Scheduled site maintenance")
+
     def test_google_filters_to_open_gemini_products(self):
         result = FS.parse_google_cloud(read("google-incidents.json"), row("google"))
         self.assertTrue(result["degraded"])

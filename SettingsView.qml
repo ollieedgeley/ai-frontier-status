@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "Model.js" as Model
 
@@ -10,8 +11,10 @@ Column {
   property var enabledMap: ({})
   property int refreshIntervalSec: Model.DEFAULT_REFRESH_SEC
   property string companyFilter: ""
-  property color foreground: Color.foreground
+  property color foreground: Commons.Color.foreground
   property string fontFamily: Style.font.family
+  property var strings: null
+  readonly property var tr: strings || defaultStrings
   readonly property var filteredCatalog: Model.filterCatalog(catalog, companyFilter)
 
   signal companyToggled(string id, bool enabled)
@@ -25,9 +28,14 @@ Column {
 
   spacing: Style.space(12)
 
+  Commons.Translations {
+    id: defaultStrings
+    directory: Qt.resolvedUrl("i18n")
+  }
+
   NumberField {
     width: parent.width
-    label: "Poll interval (seconds)"
+    label: root.tr.t("settings.pollInterval")
     value: root.refreshIntervalSec
     from: Model.MIN_REFRESH_SEC
     to: Model.MAX_REFRESH_SEC
@@ -40,14 +48,14 @@ Column {
   }
 
   PanelSectionHeader {
-    text: "Companies"
+    text: root.tr.t("settings.companies")
     foreground: root.foreground
     fontFamily: root.fontFamily
   }
 
   TextField {
     width: parent.width
-    placeholderText: "Filter companies"
+    placeholderText: root.tr.t("settings.filterPlaceholder")
     foreground: root.foreground
     font.family: root.fontFamily
     onTextChanged: root.companyFilter = text
@@ -56,7 +64,8 @@ Column {
   Text {
     visible: root.filteredCatalog.length === 0
     width: parent.width
-    text: "No companies match that filter."
+    textFormat: Text.PlainText
+    text: root.tr.t("settings.noMatches")
     color: Qt.darker(root.foreground, 1.5)
     font.family: root.fontFamily
     font.pixelSize: Style.font.caption

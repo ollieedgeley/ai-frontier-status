@@ -36,6 +36,14 @@ function cleanText(value, maxLength) {
   return text
 }
 
+/** Escape markup characters after cleanText for Omarchy-owned text/tooltip sinks. */
+function neutralizeMarkup(value, maxLength) {
+  return cleanText(value, maxLength)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+}
+
 function asObject(value) {
   return value && typeof value === "object" && !Array.isArray(value) ? value : {}
 }
@@ -321,6 +329,15 @@ function unavailableNames(companies) {
 
 function anyUnavailable(companies) {
   return unavailableNames(companies).length > 0
+}
+
+function statusSummary(companies) {
+  var rows = asArray(companies)
+  return {
+    degradedNames: degradedNames(rows),
+    unavailableNames: unavailableNames(rows),
+    total: rows.length
+  }
 }
 
 function tooltipText(companies) {
