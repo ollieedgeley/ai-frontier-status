@@ -63,7 +63,7 @@ test("catalog json matches the loader", () => {
 })
 
 test("TypeSafe is opt-in and can be selected without changing existing selections", () => {
-  assert.equal(catalog.length, 57)
+  assert.equal(catalog.length, 70)
   assert.equal(model.isEnabled("typesafe", model.parseEnabledIds("openai", catalog)), false)
   const enabled = model.parseEnabledIds("openai,typesafe", catalog)
   assert.equal(model.isEnabled("typesafe", enabled), true)

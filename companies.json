@@ -31,8 +31,8 @@
     "id": "mistral",
     "name": "Mistral",
     "url": "https://status.mistral.ai",
-    "kind": "checkly",
-    "endpoint": "https://status.mistral.ai/"
+    "kind": "statuspage",
+    "endpoint": "https://status.mistral.ai/api/v2/summary.json"
   },
   {
     "id": "deepseek",
@@ -59,8 +59,8 @@
     "id": "minimax",
     "name": "MiniMax",
     "url": "https://status.minimax.io",
-    "kind": "statuspage",
-    "endpoint": "https://status.minimax.io/api/v2/summary.json"
+    "kind": "rss",
+    "endpoint": "https://status.minimax.io/feed.rss"
   },
   {
     "id": "ai21",
@@ -96,7 +96,7 @@
     "name": "Cursor",
     "url": "https://status.cursor.com",
     "kind": "statuspage",
-    "endpoint": "https://status.cursor.com/api/v2/summary.json"
+    "endpoint": "https://status.x.ai/api/compat/summary.json"
   },
   {
     "id": "devin",
@@ -192,9 +192,10 @@
   {
     "id": "replicate",
     "name": "Replicate",
-    "url": "https://www.replicatestatus.com",
+    "url": "https://www.cloudflarestatus.com/services?search=replicate&",
     "kind": "statuspage",
-    "endpoint": "https://www.replicatestatus.com/api/v2/summary.json"
+    "endpoint": "https://www.cloudflarestatus.com/api/v2/summary.json",
+    "componentMatch": "^Replicate$"
   },
   {
     "id": "fal",
@@ -229,7 +230,7 @@
     "name": "OpenRouter",
     "url": "https://status.openrouter.ai",
     "kind": "rss",
-    "endpoint": "https://status.openrouter.ai/incidents.rss"
+    "endpoint": "https://status.openrouter.ai/history.rss"
   },
   {
     "id": "deepinfra",
@@ -241,9 +242,9 @@
   {
     "id": "lambda",
     "name": "Lambda",
-    "url": "https://status.lambda.ai",
+    "url": "https://status.lambda.com",
     "kind": "statuspage",
-    "endpoint": "https://status.lambda.ai/api/v2/summary.json"
+    "endpoint": "https://status.lambda.com/api/v2/summary.json"
   },
   {
     "id": "nebius",
@@ -263,8 +264,8 @@
     "id": "perplexity",
     "name": "Perplexity",
     "url": "https://status.perplexity.com",
-    "kind": "instatus",
-    "endpoint": "https://status.perplexity.com/summary.json"
+    "kind": "statuspage",
+    "endpoint": "https://status.perplexity.com/api/v2/summary.json"
   },
   {
     "id": "poe",
@@ -398,5 +399,97 @@
     "url": "https://status.qdrant.io",
     "kind": "betterstack",
     "endpoint": "https://status.qdrant.io/index.json"
+  },
+  {
+    "id": "bfl",
+    "name": "Black Forest Labs",
+    "url": "https://status.bfl.ml",
+    "kind": "statuspage",
+    "endpoint": "https://status.bfl.ml/api/v2/summary.json"
+  },
+  {
+    "id": "windsurf",
+    "name": "Windsurf",
+    "url": "https://status.windsurf.com",
+    "kind": "statuspage",
+    "endpoint": "https://status.windsurf.com/api/v2/summary.json"
+  },
+  {
+    "id": "replit",
+    "name": "Replit",
+    "url": "https://status.replit.com",
+    "kind": "statuspage",
+    "endpoint": "https://status.replit.com/api/v2/summary.json"
+  },
+  {
+    "id": "vercel",
+    "name": "Vercel",
+    "url": "https://www.vercel-status.com",
+    "kind": "statuspage",
+    "endpoint": "https://www.vercel-status.com/api/v2/summary.json"
+  },
+  {
+    "id": "cartesia",
+    "name": "Cartesia",
+    "url": "https://status.cartesia.ai",
+    "kind": "statuspage",
+    "endpoint": "https://status.cartesia.ai/api/v2/summary.json"
+  },
+  {
+    "id": "exa",
+    "name": "Exa",
+    "url": "https://status.exa.ai",
+    "kind": "instatus",
+    "endpoint": "https://status.exa.ai/summary.json"
+  },
+  {
+    "id": "firecrawl",
+    "name": "Firecrawl",
+    "url": "https://status.firecrawl.dev",
+    "kind": "betterstack",
+    "endpoint": "https://status.firecrawl.dev/index.json"
+  },
+  {
+    "id": "tavily",
+    "name": "Tavily",
+    "url": "https://status.tavily.com",
+    "kind": "statuspage",
+    "endpoint": "https://status.tavily.com/api/v2/summary.json"
+  },
+  {
+    "id": "browserbase",
+    "name": "Browserbase",
+    "url": "https://status.browserbase.com",
+    "kind": "statuspage",
+    "endpoint": "https://status.browserbase.com/api/v2/summary.json"
+  },
+  {
+    "id": "suno",
+    "name": "Suno",
+    "url": "https://status.platform.suno.com",
+    "kind": "rss",
+    "endpoint": "https://status.platform.suno.com/history.rss"
+  },
+  {
+    "id": "langsmith",
+    "name": "LangSmith",
+    "url": "https://global.status.smith.langchain.com",
+    "kind": "statuspage",
+    "endpoint": "https://global.status.smith.langchain.com/api/v2/summary.json"
+  },
+  {
+    "id": "wandb",
+    "name": "Weights & Biases",
+    "url": "https://status.forge.coreweave.com",
+    "kind": "statuspage",
+    "endpoint": "https://status.forge.coreweave.com/api/v2/summary.json"
+  },
+  {
+    "id": "cloudflare",
+    "name": "Cloudflare Workers AI",
+    "url": "https://www.cloudflarestatus.com",
+    "kind": "statuspage",
+    "endpoint": "https://www.cloudflarestatus.com/api/v2/summary.json",
+    "componentMatch": "workers ai"
   }
 ]

@@ -69,7 +69,7 @@ INSTATUS_OK = {"UP"}
 BETTERSTACK_OK = {"operational"}
 RSS_RESOLVED_RE = re.compile(r"status:\s*resolved", re.I)
 RSS_STATUS_RE = re.compile(
-    r"(?:status:\s*)?(investigating|identified|monitoring|resolved|completed|postmortem)\b",
+    r"(?:status:\s*)?(investigating|identified|monitoring|in\s+progress|scheduled|resolved|completed|postmortem)\b",
     re.I,
 )
 DEEPINFRA_OK = {"OPERATIONAL"}
@@ -410,7 +410,7 @@ def rss_item_resolved(description: str, categories: list[str]) -> bool:
     match = RSS_STATUS_RE.search(description or "")
     if not match:
         return bool(RSS_RESOLVED_RE.search(description or ""))
-    return match.group(1).lower() in {"resolved", "completed", "postmortem"}
+    return match.group(1).lower() in {"resolved", "completed", "postmortem", "scheduled"}
 
 
 def parse_rss(body: str, row: CatalogEntry) -> CompanyResult:
